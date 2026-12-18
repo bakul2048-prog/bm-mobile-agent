@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BM Mobile Agent</string>
+    <string name="accessibility_description">BM Mobile Agent আপনার বলা command অনুযায়ী screen পড়ে click, typing, scroll করে। Payment, OTP, password-এ কখনো click করে না। কোনো data সংগ্রহ করে না, internet লাগে না।</string>
+</resources>
