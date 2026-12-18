@@ -1,0 +1,36 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Build APK
+        run: |
+          export PATH=$ANDROID_HOME/build-tools/34.0.0:$PATH
+          ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar
+          keytool -genkeypair -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=BM Mobile Agent, O=BM Creators, C=IN"
+          mkdir -p build/classes build/dex build/gen out
+          aapt2 compile --dir app/src/main/res -o build/compiled-res.zip
+          aapt2 link -o build/app-unsigned.apk -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml -R build/compiled-res.zip --auto-add-overlay --version-code 1 --version-name 1.0 --java build/gen
+          find app/src/main/java build/gen -name "*.java" > build/sources.txt
+          javac -encoding UTF-8 -cp "$ANDROID_JAR" -d build/classes @build/sources.txt
+          d8 --lib "$ANDROID_JAR" --output build/dex $(find build/classes -name "*.class")
+          python3 -c "import zipfile; z=zipfile.ZipFile('build/app-unsigned.apk','a',zipfile.ZIP_DEFLATED); z.write('build/dex/classes.dex','classes.dex'); z.close()"
+          zipalign -f -p 4 build/app-unsigned.apk build/app-aligned.apk
+          apksigner sign --ks debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out out/BM-Mobile-Agent.apk build/app-aligned.apk
+          ls -la out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BM-Mobile-Agent
+          path: out/BM-Mobile-Agent.apk
